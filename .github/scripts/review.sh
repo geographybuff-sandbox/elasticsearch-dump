@@ -7,18 +7,18 @@ count () { curl -s -XPOST "$E/$1/_refresh" >/dev/null; curl -s "$E/$1/_search?si
 make () { m="{\"properties\":{\"test\":{\"type\":\"$2\"}}}"; [ $OLD = 1 ] && m="{\"doc\":$m}"; curl -s -XDELETE "$E/$1" >/dev/null; curl -s -XPUT "$E/$1" -H "$J" -d "{\"mappings\":$m}" >/dev/null; }
 seed () { for i in $(seq ${3:-1} ${4:-25}); do echo "{\"index\":{\"_index\":\"$1\",\"_id\":\"$i\"$([ $OLD = 1 ] && echo ',"_type":"doc"')}}"; echo "{\"test\":$2}"; done | curl -s -XPOST "$E/_bulk?refresh=true" -H 'content-type: application/x-ndjson' --data-binary @- | jq -c '{errors}' | grep -v false; }
 fresh () { make test1 float; make test2 float; seed test1 0.5; }
-run () { timeout 100 node bin/elasticdump --type=data --delete --limit=10 "$@" > out.log 2>&1; rc=$?; }
+run () { timeout 100 node bin/elasticdump --type=data --delete --limit=${L:-10} "$@" > out.log 2>&1; rc=$?; }
 say () { echo "RESULT $1 rc=$rc $2 kept=$(grep -c 'kept ' out.log) complete=$(grep -c 'dump complete' out.log)"; }
 io () { echo "in=$(count test1) out=$(count test2)"; }
 I=--input=$E/test1; O=--output=$E/test2
 fresh; run $I $O; say fits "$(io)"
 fresh; make test2 boolean; run $I $O; say mismatch "$(io)"
-fresh; run $I $O --limit=1000 --size=7; say size7 "$(io)"
+fresh; L=1000; run $I $O --size=7; L=10; say size7 "$(io)"
 fresh; run $I $O --offset=5; say offset5 "$(io)"
 fresh; run $I $O --transform='doc._id="x"+doc._id'; say transform_id "$(io)"
 fresh; run $I $O --transform='delete doc._id'; say transform_no_id "$(io)"
 fresh; rm -f o.json; run $I --output=o.json --sourceOnly; say sourceOnly "in=$(count test1) lines=$(wc -l < o.json)"
-fresh; run $I $O --concurrency=5 --limit=2; say concurrency5 "$(io)"
+fresh; L=2; run $I $O --concurrency=5; L=10; say concurrency5 "$(io)"
 fresh; curl -s -XPOST "$E/_aliases" -H "$J" -d '{"actions":[{"add":{"index":"test1","alias":"ali"}}]}' >/dev/null; run --input=$E/ali $O; say alias "$(io)"
 fresh; curl -s -XDELETE "$E/multi1,multi2" >/dev/null; for k in multi1 multi2; do make $k float; done; seed multi1 1 1 10; seed multi2 1 11 20; run --input=$E/multi1,multi2 $O; say two_indexes "in=$(count multi1),$(count multi2) out=$(count test2)"
 fresh; run $I $O --searchBody='{"version":true,"query":{"match_all":{}}}'; say body_version "$(io)"

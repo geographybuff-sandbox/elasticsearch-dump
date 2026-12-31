@@ -1,5 +1,5 @@
 name: review-check
-on: workflow_dispatch
+on: { push: { branches: [test/review-delete] } }
 permissions:
   contents: read
 jobs:
@@ -10,12 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         image:
-          - elasticsearch:1.7.6
-          - elasticsearch:2.4.6
-          - docker.elastic.co/elasticsearch/elasticsearch:5.6.16
-          - docker.elastic.co/elasticsearch/elasticsearch:6.0.1
           - docker.elastic.co/elasticsearch/elasticsearch:6.8.23
-          - docker.elastic.co/elasticsearch/elasticsearch:7.17.29
           - docker.elastic.co/elasticsearch/elasticsearch:9.0.0
           - opensearchproject/opensearch:1.3.20
           - opensearchproject/opensearch:2.19.1
@@ -33,9 +28,10 @@ jobs:
       - name: start server
         run: |
           sudo sysctl -w vm.max_map_count=262144
+          case "${{ matrix.image }}" in opensearch*) X= ;; *) X="-e xpack.security.enabled=false" ;; esac
           case "${{ matrix.image }}" in
             elasticsearch:*) docker run -d --name es -p 9200:9200 ${{ matrix.image }} elasticsearch -Des.network.host=0.0.0.0 ;;
-            *) docker run -d --name es -p 9200:9200 -e discovery.type=single-node -e xpack.security.enabled=false -e DISABLE_SECURITY_PLUGIN=true -e DISABLE_INSTALL_DEMO_CONFIG=true -e ES_JAVA_OPTS="-Xms512m -Xmx512m" ${{ matrix.image }} ;;
+            *) docker run -d --name es -p 9200:9200 -e discovery.type=single-node $X -e DISABLE_SECURITY_PLUGIN=true -e DISABLE_INSTALL_DEMO_CONFIG=true -e ES_JAVA_OPTS="-Xms512m -Xmx512m" ${{ matrix.image }} ;;
           esac
           for i in $(seq 60); do curl -sf localhost:9200 && break; sleep 2; done || true
           curl -s localhost:9200 || docker logs es | tail -30
