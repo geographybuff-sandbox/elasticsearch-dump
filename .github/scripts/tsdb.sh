@@ -11,5 +11,7 @@ rm -f o.json; run --input=$E/metrics1 --output=o.json; echo "RESULT tsdb_to_file
 U=$(grep -o 'deleteUrl: .*' out.log | head -1 | cut -d' ' -f2); echo "DELETE $U -> $(curl -s -XDELETE "$U" | cut -c1-400)"
 echo "CREATE $(curl -s -XPUT "$E/nos" -H "$J" -d '{"settings":{"index.disable_sequence_numbers":true,"index.seq_no.index_options":"doc_values_only"}}')"
 for i in $(seq 25); do echo "{\"index\":{\"_id\":\"$i\"}}"; echo '{"v":1}'; done | curl -s -XPOST "$E/nos/_bulk?refresh=true" -H 'content-type: application/x-ndjson' --data-binary @- | jq -c '{errors}'
-run --input=$E/nos --output=$E/moved; echo "RESULT disabled_seq_no rc=$rc in=$(count nos) out=$(count moved) $(grep -c 'dump complete' out.log)"
+run --input=$E/nos --output=$E/moved; echo "RESULT disabled_seq_no rc=$rc in=$(count nos) out=$(count moved) $(grep -c 'dump complete' out.log) $(grep '^kept' out.log)"
+for i in $(seq 25); do echo '{"create":{}}'; echo "{\"@timestamp\":\"$(date -u -d "-$i seconds" +%FT%TZ)\",\"host\":\"h$i\",\"v\":$i}"; done | curl -s -XPOST "$E/metrics1/_bulk?refresh=true" -H 'content-type: application/x-ndjson' --data-binary @- | jq -c '{errors}'
+curl -s -XDELETE "$E/moved" >/dev/null; b=$(count metrics1); run --input=$E/metrics1 --output=$E/moved; echo "RESULT tsdb_to_es rc=$rc before=$b in=$(count metrics1) out=$(count moved) $(grep '^kept' out.log)"
 exit 0

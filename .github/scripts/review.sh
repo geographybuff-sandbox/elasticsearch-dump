@@ -8,7 +8,7 @@ make () { m="{\"properties\":{\"test\":{\"type\":\"$2\"}}}"; [ $OLD = 1 ] && m="
 seed () { for i in $(seq ${3:-1} ${4:-25}); do echo "{\"index\":{\"_index\":\"$1\",\"_id\":\"$i\"$([ $OLD = 1 ] && echo ',"_type":"doc"')}}"; echo "{\"test\":$2}"; done | curl -s -XPOST "$E/_bulk?refresh=true" -H 'content-type: application/x-ndjson' --data-binary @- | jq -c '{errors}' | grep -v false; }
 fresh () { make test1 float; make test2 float; seed test1 0.5; }
 run () { timeout 100 node bin/elasticdump --type=data --delete --limit=${L:-10} "$@" > out.log 2>&1; rc=$?; }
-say () { echo "RESULT $1 rc=$rc $2 kept=$(grep -c 'kept ' out.log) complete=$(grep -c 'dump complete' out.log)"; }
+say () { echo "RESULT $1 rc=$rc $2 kept=$(grep -c 'kept ' out.log) complete=$(grep -c 'dump complete' out.log) $(grep '^kept' out.log | tr '\n' ';')"; }
 io () { echo "in=$(count test1) out=$(count test2)"; }
 I=--input=$E/test1; O=--output=$E/test2
 fresh; run $I $O; say fits "$(io)"
