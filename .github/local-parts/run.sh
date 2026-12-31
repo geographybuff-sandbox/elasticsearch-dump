@@ -1,6 +1,7 @@
 #!/bin/bash
 # run.sh test|cli <base dir> <branch dir>
 set -eu
+export LC_ALL=C
 here=$(cd "$(dirname "$0")" && pwd); what=$1 base=$2 branch=$3; tmp=$(mktemp -d)
 if [ "$what" = test ]; then
   git -C "$base" checkout -q "$(git -C "$branch" rev-parse HEAD)" -- test/delete.tests.js

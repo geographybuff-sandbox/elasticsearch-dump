@@ -2,8 +2,8 @@ deletes only what was written before a failure (concurrency 1)
 deletes only what was written before a failure (concurrency 3)
 deletes the documents when a compressed file is complete
 deletes the documents when a file is complete
-deletes the documents when a split file is complete
 deletes the documents when a split S3 upload is complete
+deletes the documents when a split file is complete
 deletes the documents when csv is complete
 keeps a batch when the output refused one of its documents
 keeps a document that changes after it was read
