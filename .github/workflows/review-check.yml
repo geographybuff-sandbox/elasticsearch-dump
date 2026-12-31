@@ -1,5 +1,5 @@
 name: review-check
-on: { push: { branches: [test/review-delete] } }
+on: workflow_dispatch
 permissions:
   contents: read
 jobs:
