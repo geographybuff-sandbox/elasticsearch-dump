@@ -1,0 +1,38 @@
+name: --delete, master and branch
+on:
+  push:
+    branches: [ci/delete-local-parts]
+permissions:
+  contents: read
+env:
+  BASE: 7dd7f64236dd344236ccc775ba68b7d4e2369634
+  BRANCH: 005b437af7f94516126ca5cf4db4f9a89f66580f
+jobs:
+  compare:
+    name: Node.js ${{ matrix.node }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { node: [18.20.8, 26.15.0] }
+    steps:
+      - uses: actions/checkout@v6
+        with: { path: tools, fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: '${{ matrix.node }}', package-manager-cache: false }
+      - name: Check out both commits
+        run: |
+          git -C tools worktree add -q --detach "$PWD/base" $BASE
+          git -C tools worktree add -q --detach "$PWD/branch" $BRANCH
+          for d in base branch; do echo "$d $(git -C $d rev-parse HEAD)"; done
+          [ "$(git -C base rev-parse HEAD)" = $BASE ] && [ "$(git -C branch rev-parse HEAD)" = $BRANCH ]
+          . /etc/os-release; echo "OS $PRETTY_NAME, $(uname -rm), node $(node --version)"
+          for d in base branch; do (cd $d && npm install --ignore-scripts > /tmp/npm-$d.log 2>&1) || { cat /tmp/npm-$d.log; exit 1; }; done
+      - name: New test file (18 of its tests have to fail on master)
+        run: bash tools/.github/local-parts/run.sh test "$PWD/base" "$PWD/branch"
+      - name: Command line against a local server, three runs of each case
+        if: always()
+        run: bash tools/.github/local-parts/run.sh cli "$PWD/base" "$PWD/branch"
+      - name: Memory that the branch needs for the ids
+        if: always()
+        run: node --expose-gc tools/.github/local-parts/memory.js branch

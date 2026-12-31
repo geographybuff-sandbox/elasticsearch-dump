@@ -1,0 +1,18 @@
+deletes only what was written before a failure (concurrency 1)
+deletes only what was written before a failure (concurrency 3)
+deletes the documents when a compressed file is complete
+deletes the documents when a file is complete
+deletes the documents when a split file is complete
+deletes the documents when a split S3 upload is complete
+deletes the documents when csv is complete
+keeps a batch when the output refused one of its documents
+keeps a document that changes after it was read
+keeps documents that are written back to the same index when --scrollId is used
+keeps documents that are written back to the same index when the index has no sequence numbers
+keeps the batches that failed with --ignore-errors
+keeps the documents when an S3 upload is refused at its end
+keeps the documents when the mapping of the output does not fit
+keeps the documents when the output fails at the end
+tells how many documents were kept when the deletes are interrupted
+tells how many documents were not deleted
+writes the version of a document only when the search asks for it
