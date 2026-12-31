@@ -3,22 +3,6 @@ on: push
 permissions:
   contents: read
 jobs:
-  suite:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        ref: [7dd7f64236dd344236ccc775ba68b7d4e2369634, aff6d3b34333abfccde7434b585dd4dfc259a4f9]
-    steps:
-      - uses: actions/checkout@v4
-        with: { ref: '${{ matrix.ref }}' }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '8' }
-      - uses: actions/setup-node@v4
-        with: { node-version: 18.x }
-      - run: npm install
-      - run: ./.github/scripts/build.sh
-        env: { ES_VERSION: 7.0.0 }
   real:
     runs-on: ubuntu-latest
     strategy:
